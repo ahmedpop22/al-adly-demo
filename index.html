@@ -48,7 +48,22 @@ window.SHOP = {
   ],
 
   /* الطحنات — عدّلها لو المحل بيقدم غيرها */
-  grinds: ["حبوب كما هي", "طحنة تركية", "طحنة فرنساوي", "طحنة إسبريسو", "طحنة فرنش برس"],
+  /* الطحنات — الأربعة اللي المحل بيعرضها على كل صنف بن */
+  grinds: ["ناعم", "متوسط", "خشن", "حبوب زي ما هي"],
+
+  /* الاستلام من المحل — من غير رسوم توصيل */
+  pickup: {
+    label: "استلام من المحل",
+    address: "شارع النحاس، بجوار فندق بانوراما — طنطا"
+  },
+
+  /* أرقام صفحة المحل على فيسبوك — متقروءة من الصفحة نفسها، مفيش أرقام من عندنا.
+     الصفحة لسه "بلا تقييم حتى الآن (٠ رأي)"، فمفيش نجوم — متابعين وبس. */
+  social: {
+    followers: "٢٫٨ ألف",
+    label: "متابع على فيسبوك",
+    url: "https://www.facebook.com/profile.php?id=61580442900772"
+  },
 
   /* ترتيب أقسام المنيو */
   groups: [
@@ -451,6 +466,15 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
   border:0;border-radius:9px;padding:8px 14px;cursor:pointer}
 .ipay p{margin:10px 0 0;font-size:12.5px;line-height:1.75;color:var(--muted)}
 .chip-opt i{font-style:normal;font-size:11.5px;opacity:.75;margin-inline-start:4px}
+
+/* ---------- social band ---------- */
+.social{background:var(--espresso);color:var(--cream);padding:14px 0}
+.social-in{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-size:13.5px}
+.social .fb{width:19px;height:19px;color:var(--gold-soft)}
+.social b{font-weight:800;font-size:15px;color:var(--gold-soft);font-variant-numeric:tabular-nums}
+.social span{opacity:.8}
+.social a{color:var(--gold);font-weight:700;border-bottom:1px solid rgba(201,160,99,.45);padding-bottom:1px}
+.fulfil-note{margin:10px 0 0;font-size:12.5px;line-height:1.7;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -505,6 +529,15 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
   </div>
 </section>
 
+<section class="social" aria-label="صفحتنا على فيسبوك">
+  <div class="wrap social-in">
+    <svg class="fb" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.7-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12Z"/></svg>
+    <b id="social-count">—</b>
+    <span id="social-label">متابع على فيسبوك</span>
+    <a id="social-link" href="#" target="_blank" rel="noopener">الصفحة الرسمية</a>
+  </div>
+</section>
+
 <main id="menu">
   <section class="sec">
     <div class="wrap">
@@ -553,7 +586,7 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
           <span class="add-ico">بالوزن</span>
         </div>
         <div class="row" style="cursor:default">
-          <span class="row-main"><span class="row-name">طحنة على مقاسك</span><span class="row-desc">تركي، إسبريسو، فرنش، أو حبوب كاملة</span></span>
+          <span class="row-main"><span class="row-name">طحنة على مقاسك</span><span class="row-desc">ناعم، متوسط، خشن، أو حبوب زي ما هي</span></span>
           <span class="add-ico">طحن</span>
         </div>
       </div>
@@ -680,6 +713,15 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
       </div>
     </div>
     <div class="panel-foot">
+      <div class="paybox">
+        <span class="opt-lbl">هتستلم إزاي؟</span>
+        <div class="chips" id="fulfil-box">
+          <button type="button" class="chip-opt on" data-fulfil="delivery">توصيل للعنوان</button>
+          <button type="button" class="chip-opt" data-fulfil="pickup">استلام من المحل</button>
+        </div>
+        <p class="fulfil-note" id="fulfil-note" hidden>استلام من المحل — شارع النحاس، بجوار فندق بانوراما. مفيش رسوم توصيل.</p>
+      </div>
+
       <div class="paybox">
         <span class="opt-lbl">طريقة الدفع</span>
         <div class="chips" id="pay-box">
@@ -856,14 +898,15 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
     return s;
   }
 
-  function validateCustomer(c) {
+  function validateCustomer(c, opts) {
+    var needAddress = !(opts && opts.pickup);
     var errs = {};
     var name = String(c.name || '').trim();
     var phone = normalizePhone(c.phone);
     var address = String(c.address || '').trim();
     if (name.length < 2) errs.name = 'اكتب اسمك';
     if (!/^01[0125]\d{8}$/.test(phone)) errs.phone = 'اكتب رقم موبايل مصري صح (11 رقم)';
-    if (address.length < 8) errs.address = 'اكتب العنوان بالتفصيل';
+    if (needAddress && address.length < 8) errs.address = 'اكتب العنوان بالتفصيل';
     return { ok: Object.keys(errs).length === 0, errors: errs, phone: phone, name: name, address: address };
   }
 
@@ -885,17 +928,24 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
       var up = unitPrice(l);
       out.push((i + 1) + ') ' + lineTitle(l) + ' × ' + l.qty + ' = ' + money(up * l.qty));
     });
+    var pickup = (meta && meta.fulfillment === 'pickup');
     out.push('------------------------------');
     out.push('الإجمالي: ' + money(t.subtotal));
-    if (t.delivery === null) out.push('التوصيل: ' + (cfg.deliveryNote || 'بيتحدد مع المحل'));
-    else out.push('التوصيل: ' + (t.delivery === 0 ? 'مجاني' : money(t.delivery)));
-    if (t.delivery !== null) out.push('المطلوب: ' + money(t.total));
+    if (pickup) {
+      out.push('التوصيل: استلام من المحل — مفيش رسوم توصيل');
+      out.push('المطلوب: ' + money(t.subtotal));
+    } else {
+      if (t.delivery === null) out.push('التوصيل: ' + (cfg.deliveryNote || 'بيتحدد مع المحل'));
+      else out.push('التوصيل: ' + (t.delivery === 0 ? 'مجاني' : money(t.delivery)));
+      if (t.delivery !== null) out.push('المطلوب: ' + money(t.total));
+    }
     out.push('طريقة الدفع: ' + paymentLabel(method));
     if (method === 'instapay') out.push('إنستاباي: في انتظار صورة التحويل');
     out.push('------------------------------');
     out.push('الاسم: ' + (customer.name || ''));
     out.push('الموبايل: ' + (customer.phone || ''));
-    out.push('العنوان: ' + (customer.address || ''));
+    if (pickup) out.push('الاستلام: من المحل — ' + ((cfg.pickup && cfg.pickup.address) || ''));
+    else out.push('العنوان: ' + (customer.address || ''));
     if (customer.notes && String(customer.notes).trim()) out.push('ملاحظات: ' + String(customer.notes).trim());
     return out.join('\n');
   }
@@ -940,6 +990,7 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
   var STORE = 'aladly_cart_v2';
   var cart = [];
   var payment = 'cash';
+  var fulfillment = 'delivery';
 
   try { cart = JSON.parse(localStorage.getItem(STORE) || '[]') || []; } catch (e) { cart = []; }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(cart)); } catch (e) {} }
@@ -1033,7 +1084,7 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
     choice = {
       id: id,
       weight: (cfg.weights && cfg.weights[0]) ? cfg.weights[0].id : null,
-      grind: (p.kind === 'bean' && cfg.grinds && cfg.grinds.length) ? cfg.grinds[1] || cfg.grinds[0] : null,
+      grind: (p.kind === 'bean' && cfg.grinds && cfg.grinds.length) ? cfg.grinds[0] : null,
       size: (p.sizes && p.sizes.length) ? p.sizes[0].id : null,
       qty: 1
     };
@@ -1183,6 +1234,7 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
   function openCheckout() {
     if (!cart.length) return;
     renderSummary();
+    renderFulfillment();
     renderPayment();
     openPanel(co);
     setTimeout(function () { var f = $('#f-name'); if (f) f.focus(); }, 220);
@@ -1193,15 +1245,39 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
     var t = cartTotals(cart);
     var box = $('#co-summary');
     if (!box) return;
+    var pickup = (fulfillment === 'pickup');
     box.innerHTML = cart.map(function (l) {
       var up = unitPrice(l);
       return '<div class="sline"><span>' + lineTitle(l) + ' × ' + l.qty + '</span><b>' + money(up * l.qty) + '</b></div>';
     }).join('') +
       '<div class="sline sline-total"><span>الإجمالي</span><b>' + money(t.subtotal) + '</b></div>' +
-      (t.delivery === null
-        ? '<p class="snote">' + (cfg.deliveryNote || 'بيتحدد مع المحل') + '</p>'
-        : '<div class="sline"><span>التوصيل</span><b>' + (t.delivery === 0 ? 'مجاني' : money(t.delivery)) + '</b></div>' +
-          '<div class="sline sline-total"><span>المطلوب</span><b>' + money(t.total) + '</b></div>');
+      (pickup
+        ? '<div class="sline"><span>الاستلام</span><b>من المحل</b></div>' +
+          '<div class="sline sline-total"><span>المطلوب</span><b>' + money(t.subtotal) + '</b></div>'
+        : (t.delivery === null
+          ? '<p class="snote">' + (cfg.deliveryNote || 'بيتحدد مع المحل') + '</p>'
+          : '<div class="sline"><span>التوصيل</span><b>' + (t.delivery === 0 ? 'مجاني' : money(t.delivery)) + '</b></div>' +
+            '<div class="sline sline-total"><span>المطلوب</span><b>' + money(t.total) + '</b></div>'));
+  }
+
+  /* ---------- fulfillment UI (توصيل / استلام) ---------- */
+  function renderFulfillment() {
+    var box = $('#fulfil-box');
+    if (box) {
+      $$('.chip-opt', box).forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-fulfil') === fulfillment);
+      });
+    }
+    var note = $('#fulfil-note');
+    if (note) note.hidden = (fulfillment !== 'pickup');
+    var addr = $('#f-address');
+    if (addr) {
+      addr.placeholder = (fulfillment === 'pickup')
+        ? 'مش مطلوب — هتستلم من المحل'
+        : 'الشارع، رقم العمارة، الدور، علامة مميزة';
+      if (fulfillment === 'pickup') showErr('address', '');
+    }
+    renderSummary();
   }
 
   /* ---------- payment UI ---------- */
@@ -1231,6 +1307,8 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
   if (co) {
     co.addEventListener('click', function (e) {
       if (e.target === co || e.target.closest('[data-close-co]')) closeCheckout();
+      var ful = e.target.closest('[data-fulfil]');
+      if (ful) { fulfillment = ful.getAttribute('data-fulfil'); renderFulfillment(); return; }
       var pay = e.target.closest('[data-pay]');
       if (pay) { payment = pay.getAttribute('data-pay'); renderPayment(); return; }
       if (e.target.closest('#ipay-copy')) { copyInstapay(); return; }
@@ -1272,13 +1350,13 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
       name: $('#f-name').value, phone: $('#f-phone').value,
       address: $('#f-address').value, notes: $('#f-notes').value
     };
-    var v = validateCustomer(customer);
+    var v = validateCustomer(customer, { pickup: fulfillment === 'pickup' });
     ['name', 'phone', 'address'].forEach(function (k) { showErr(k, v.errors[k] || ''); });
     if (!v.ok) { var bad = $('.bad'); if (bad) bad.focus(); return; }
     customer.phone = v.phone; customer.name = v.name; customer.address = v.address;
 
     var ref = orderRef();
-    var text = buildOrderMessage(cart, customer, { ref: ref, date: today(), payment: payment });
+    var text = buildOrderMessage(cart, customer, { ref: ref, date: today(), payment: payment, fulfillment: fulfillment });
     var num = String(cfg.whatsapp || '').replace(/[^\d]/g, '');
 
     if (!num) { showReady(text, ref); return; }
@@ -1346,6 +1424,17 @@ h2{margin:0;font-family:'El Messiri',serif;font-weight:600;font-size:clamp(24px,
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
     els.forEach(function (e) { io.observe(e); });
+  }
+
+  var soc = cfg.social;
+  if (soc && soc.followers) {
+    var sc = $('#social-count'), sl = $('#social-label'), sa = $('#social-link');
+    if (sc) sc.textContent = soc.followers;
+    if (sl) sl.textContent = soc.label || 'متابع على فيسبوك';
+    if (sa && soc.url) sa.setAttribute('href', soc.url);
+  } else {
+    var band = document.querySelector('.social');
+    if (band) band.style.display = 'none';
   }
 
   buildMenu();
